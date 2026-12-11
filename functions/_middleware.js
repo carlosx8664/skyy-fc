@@ -36,6 +36,12 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   const pathname = url.pathname;
 
+  // Story pages: /news/:id (id is the story slug, or its _id on old links)
+  const storyMatch = pathname.match(/^\/news\/([^\/]+)\/?$/);
+  if (storyMatch) {
+    return storyPreview(context, url, decodeURIComponent(storyMatch[1]));
+  }
+
   // Only rewrite /highlights/:slug — leave everything else alone
   const match = pathname.match(/^\/highlights\/([^\/]+)\/?$/);
   if (!match) {
@@ -138,5 +144,66 @@ export async function onRequest(context) {
         );
       },
     })
+    .transform(response);
+}
+
+// Link preview for a story (Sanity type "stories"), shown at /news/:id
+async function storyPreview(context, url, id) {
+  const { next } = context;
+  const query = `*[_type == "stories" && (slug.current == $id || _id == $id)][0]{
+    title, excerpt, "imageUrl": image.asset->url, "text": pt::text(body)
+  }`;
+  const sanityUrl =
+    `https://${PROJECT_ID}.apicdn.sanity.io/v${API_VERSION}/data/query/${DATASET}` +
+    `?query=${encodeURIComponent(query)}` +
+    `&$id=${encodeURIComponent(JSON.stringify(id))}`;
+
+  let doc = null;
+  try {
+    const res = await fetch(sanityUrl);
+    if (res.ok) doc = (await res.json()).result;
+  } catch {
+    // serve normal HTML if Sanity is unreachable
+  }
+  if (!doc) return next();
+
+  const title = doc.title ? `${doc.title} | SKYY FC` : 'SKYY FC News';
+  const description = (doc.excerpt || doc.text || 'Latest news from SKYY FC')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 200);
+  // 1200x630 JPG: WhatsApp skips large images (roughly over 600 KB)
+  const imageUrl = doc.imageUrl
+    ? `${doc.imageUrl}?w=1200&h=630&fit=crop&fm=jpg&q=80`
+    : '';
+
+  const tags = [
+    ['property', 'og:type', 'article'],
+    ['property', 'og:site_name', 'SKYY FC'],
+    ['property', 'og:title', title],
+    ['property', 'og:description', description],
+    ['property', 'og:url', url.origin + url.pathname],
+    ...(imageUrl
+      ? [
+          ['property', 'og:image', imageUrl],
+          ['property', 'og:image:secure_url', imageUrl],
+          ['property', 'og:image:type', 'image/jpeg'],
+          ['property', 'og:image:width', '1200'],
+          ['property', 'og:image:height', '630'],
+          ['name', 'twitter:image', imageUrl],
+        ]
+      : []),
+    ['name', 'twitter:card', imageUrl ? 'summary_large_image' : 'summary'],
+    ['name', 'twitter:title', title],
+    ['name', 'twitter:description', description],
+    ['name', 'description', description],
+  ]
+    .map(([attr, key, value]) => `<meta ${attr}="${key}" content="${escapeHtml(value)}" />`)
+    .join('\n');
+
+  const response = await next();
+  return new HTMLRewriter()
+    .on('title', { element(el) { el.setInnerContent(title); } })
+    .on('head', { element(el) { el.append(tags, { html: true }); } })
     .transform(response);
 }
