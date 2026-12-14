@@ -407,6 +407,11 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   const path = url.pathname;
 
+  // One home for the site: www.skyyfc.com/* → skyyfc.com/* (every path, files included)
+  if (url.hostname === 'www.skyyfc.com') {
+    return Response.redirect(`${SITE}${path}${url.search}`, 301);
+  }
+
   // Files (assets, sitemap.xml, robots.txt…) pass straight through
   if (path.startsWith('/assets/') || /\.[a-z0-9]{2,5}$/i.test(path)) return next();
 
