@@ -13,6 +13,7 @@ import {
   Check,
 } from 'lucide-react';
 import { client } from '../lib/sanityClient';
+import { setPageMeta } from '../lib/seo';
 
 interface Comment {
   _key: string;
@@ -107,6 +108,13 @@ export const WatchMatch = ({ isDarkMode }: { isDarkMode: boolean }) => {
           setMatch(null);
         } else {
           setMatch(res);
+          if (res.title) {
+            setPageMeta(
+              `${res.title} | SKYY FC Highlights`,
+              `Watch the match highlights: ${res.title}${res.season ? `, ${res.season} Ghana Division One League season` : ''}.`,
+              `/highlights/${res.slug ?? slug}`
+            );
+          }
         }
       })
       .catch((e) => {

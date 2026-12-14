@@ -10,6 +10,7 @@ interface NewsArticle {
   _id: string;
   title: string;
   date: string;
+  slug?: string | null;
   image?: any; // Full Sanity image object
 }
 
@@ -39,7 +40,7 @@ export const News = ({ isDarkMode }: { isDarkMode: boolean }) => {
     client
       .fetch(
         `*[_type == "stories"] | order(date desc) {
-          _id, title, date,
+          _id, title, date, "slug": slug.current,
           image  // Fetch the full image object
         }`
       )
@@ -122,7 +123,7 @@ export const News = ({ isDarkMode }: { isDarkMode: boolean }) => {
                   ${isDarkMode ? 'bg-zinc-900 border-white/5' : 'bg-white border-zinc-200 shadow-sm'}`}
               >
                 {/* Cover image */}
-                <Link to={`/news/${article._id}`} className="block">
+                <Link to={`/news/${article.slug ?? article._id}`} className="block">
                   <div className="h-48 overflow-hidden">
                     {article.image ? (
                       <img
@@ -142,7 +143,7 @@ export const News = ({ isDarkMode }: { isDarkMode: boolean }) => {
                     <span className="text-[10px] font-bold text-[#EFDC43] uppercase tracking-widest block mb-3">
                       {formatDate(article.date)}
                     </span>
-                    <Link to={`/news/${article._id}`}>
+                    <Link to={`/news/${article.slug ?? article._id}`}>
                       <h3
                         className={`text-lg font-black uppercase leading-tight
                           hover:text-[#EFDC43] transition-colors
@@ -154,7 +155,7 @@ export const News = ({ isDarkMode }: { isDarkMode: boolean }) => {
                   </div>
 
                   <Link
-                    to={`/news/${article._id}`}
+                    to={`/news/${article.slug ?? article._id}`}
                     className="mt-5 text-xs font-bold uppercase tracking-widest
                       text-[#EFDC43] flex items-center gap-2 hover:opacity-80 transition-opacity"
                   >

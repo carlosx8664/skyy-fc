@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ChevronLeft, Send, MessageCircle } from 'lucide-react';
 import { client } from '../lib/sanityClient';
+import { setPageMeta } from '../lib/seo';
 import { Sidebar } from '../components/Sidebar';
 import { PortableText } from '@portabletext/react';
 import imageUrlBuilder from '@sanity/image-url';
@@ -108,9 +109,10 @@ export const NewsDetail = ({ isDarkMode }: { isDarkMode: boolean }) => {
 
         if (data.title) {
           setMeta(
-            `${data.title} | SKYY FC`,
-            data.excerpt || `${data.title} — Skyy FC news`
+            `${data.title} | SKYY FC News`,
+            data.excerpt || `${data.title}: SKYY FC news`
           );
+          setPageMeta(`${data.title} | SKYY FC News`, undefined, `/news/${data.slug ?? data._id}`);
         }
       })
       .catch((err) => {
