@@ -11,6 +11,7 @@ import { NewsDetail } from './pages/NewsDetail';
 import { Gallery } from './pages/Gallery';
 import { About } from './pages/About';
 import { Review } from './pages/Review';
+import { PAGE_META, setPageMeta } from './lib/seo';
 
 const PageLayout = ({ children }: { children: React.ReactNode }) => (
   <div className="pt-16 md:pt-32">
@@ -24,6 +25,13 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, [location.pathname]);
+
+  // Per-page title, description and canonical link (stories and videos set their own)
+  useEffect(() => {
+    const path = location.pathname.replace(/\/+$/, '') || '/';
+    const meta = PAGE_META[path];
+    if (meta) setPageMeta(meta.title, meta.description, path);
   }, [location.pathname]);
 
   useEffect(() => {
